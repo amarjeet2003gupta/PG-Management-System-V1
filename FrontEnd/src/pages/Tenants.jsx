@@ -449,7 +449,7 @@ function Tenants() {
                                             htmlFor="deposit"
                                             className="mb-2 block text-sm font-semibold text-slate-700"
                                         >
-                                            Security Deposit
+                                            Initial Security Deposit
                                         </label>
 
                                         <input

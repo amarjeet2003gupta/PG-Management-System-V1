@@ -245,6 +245,8 @@ class TenantPaymentAPIView(APIView):
 
         tenant = get_object_or_404(Tenant, id=tenant_id)
 
+        is_admin = request.user.role == "admin"
+
         if request.user.role != "admin" and tenant.user != request.user:
             return Response(
                 {"error": "You are not allowed to make payment for this tenant"},
@@ -286,13 +288,20 @@ class TenantPaymentAPIView(APIView):
             amount=amount,
             payment_method=payment_method,
             transaction_id=transaction_id,
+            status="approved" if is_admin else "pending",
         )
+
+        if is_admin:
+            tenant.add_payment(payment.amount)
+            message = "Payment recorded and approved successfully."
+        else:
+            message = "Payment submitted successfully. Waiting for admin approval."
 
         serializer = PaymentSerializer(payment)
 
         return Response(
             {
-                "message": "Payment submitted successfully. Waiting for admin approval.",
+                "message": message,
                 "payment": serializer.data
             },
             status=201

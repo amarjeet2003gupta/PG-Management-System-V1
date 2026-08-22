@@ -1,15 +1,22 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-
-const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+import { apiFetch } from "../api";
 
 function AdminDashboard() {
     const [message, setMessage] = useState("");
+
     const [pendingPayments, setPendingPayments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [processingId, setProcessingId] = useState(null);
 
-    const token = localStorage.getItem("access");
+    // Admin payment states
+    const [showPaymentForm, setShowPaymentForm] = useState(false);
+    const [tenants, setTenants] = useState([]);
+    const [selectedTenantId, setSelectedTenantId] = useState("");
+    const [paymentAmount, setPaymentAmount] = useState("");
+    const [paymentMethod, setPaymentMethod] = useState("upi");
+    const [transactionId, setTransactionId] = useState("");
+    const [submittingPayment, setSubmittingPayment] = useState(false);
 
     const handleLogout = () => {
         localStorage.removeItem("access");
@@ -19,21 +26,20 @@ function AdminDashboard() {
 
     const fetchPendingPayments = async () => {
         try {
-            const response = await fetch(
-                `${BASE_URL}/api/tenants/payments/pending/`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
+            const response = await apiFetch(
+                "/api/tenants/payments/pending/"
             );
+
+            if (!response) return;
 
             const data = await response.json();
 
             if (response.ok) {
                 setPendingPayments(data);
             } else {
-                setMessage(data.error || "Could not load pending payments.");
+                setMessage(
+                    data.error || "Could not load pending payments."
+                );
             }
         } catch {
             setMessage("Could not connect to the server.");
@@ -42,23 +48,43 @@ function AdminDashboard() {
         }
     };
 
+    const fetchTenants = async () => {
+        try {
+            const response = await apiFetch("/api/tenants/");
+
+            if (!response) return;
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setTenants(data);
+            } else {
+                setMessage(
+                    data.error || "Could not load tenants."
+                );
+            }
+        } catch {
+            setMessage("Could not connect to the server.");
+        }
+    };
+
     useEffect(() => {
         fetchPendingPayments();
+        fetchTenants();
     }, []);
 
     const handleDeductRent = async () => {
         setMessage("");
 
         try {
-            const response = await fetch(
-                `${BASE_URL}/api/tenants/deduct-rent/`,
+            const response = await apiFetch(
+                "/api/tenants/deduct-rent/",
                 {
                     method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
                 }
             );
+
+            if (!response) return;
 
             const data = await response.json();
 
@@ -66,10 +92,14 @@ function AdminDashboard() {
                 setMessage(
                     data.rent_deducted_for.length === 0
                         ? "No rent was due today."
-                        : `Rent deducted for tenant IDs: ${data.rent_deducted_for.join(", ")}`
+                        : `Rent deducted for tenant IDs: ${data.rent_deducted_for.join(
+                              ", "
+                          )}`
                 );
             } else {
-                setMessage(data.error || "Rent deduction failed.");
+                setMessage(
+                    data.error || "Rent deduction failed."
+                );
             }
         } catch {
             setMessage("Could not connect to the server.");
@@ -78,17 +108,17 @@ function AdminDashboard() {
 
     const handlePaymentAction = async (paymentId, action) => {
         setProcessingId(paymentId);
+        setMessage("");
 
         try {
-            const response = await fetch(
-                `${BASE_URL}/api/tenants/payments/${paymentId}/${action}/`,
+            const response = await apiFetch(
+                `/api/tenants/payments/${paymentId}/${action}/`,
                 {
                     method: "POST",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
                 }
             );
+
+            if (!response) return;
 
             const data = await response.json();
 
@@ -105,12 +135,91 @@ function AdminDashboard() {
                         : "Payment rejected."
                 );
             } else {
-                setMessage(data.error || "Payment action failed.");
+                setMessage(
+                    data.error || "Payment action failed."
+                );
             }
         } catch {
             setMessage("Could not connect to the server.");
         } finally {
             setProcessingId(null);
+        }
+    };
+
+    const handleAdminPayment = async () => {
+        setMessage("");
+
+        if (!selectedTenantId) {
+            setMessage("Please select a tenant.");
+            return;
+        }
+
+        if (!paymentAmount || Number(paymentAmount) <= 0) {
+            setMessage("Please enter a valid payment amount.");
+            return;
+        }
+
+        if (!paymentMethod) {
+            setMessage("Please select a payment method.");
+            return;
+        }
+
+        if (
+            paymentMethod !== "cash" &&
+            !transactionId.trim()
+        ) {
+            setMessage("Please enter the transaction ID.");
+            return;
+        }
+
+        setSubmittingPayment(true);
+
+        try {
+            const response = await apiFetch(
+                `/api/tenants/${selectedTenantId}/payment/`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        amount: paymentAmount,
+                        payment_method: paymentMethod,
+                        transaction_id:
+                            paymentMethod === "cash"
+                                ? ""
+                                : transactionId,
+                    }),
+                }
+            );
+
+            if (!response) return;
+
+            const data = await response.json();
+
+            if (response.ok) {
+                setMessage(
+                    data.message ||
+                        "Payment recorded successfully."
+                );
+
+                // Reset form
+                setSelectedTenantId("");
+                setPaymentAmount("");
+                setPaymentMethod("upi");
+                setTransactionId("");
+
+                // Collapse form after successful payment
+                setShowPaymentForm(false);
+            } else {
+                setMessage(
+                    data.error || "Payment submission failed."
+                );
+            }
+        } catch {
+            setMessage("Could not connect to the server.");
+        } finally {
+            setSubmittingPayment(false);
         }
     };
 
@@ -151,8 +260,8 @@ function AdminDashboard() {
                     </h2>
 
                     <p className="mt-1 text-slate-600">
-                        Manage rooms, tenants, user accounts, payments, and
-                        monthly rent.
+                        Manage rooms, tenants, user accounts, payments,
+                        and monthly rent.
                     </p>
                 </div>
 
@@ -210,21 +319,32 @@ function AdminDashboard() {
                         </p>
                     </Link>
 
-                    <div className="min-h-52 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-                        <p className="text-sm font-medium text-amber-600">
-                            Payments Awaiting Review
+                    {/* Make Payment Card */}
+                    <button
+                        type="button"
+                        onClick={() =>
+                            setShowPaymentForm((current) => !current)
+                        }
+                        className="min-h-52 rounded-2xl bg-white p-6 text-left shadow-sm ring-1 ring-slate-200 transition hover:-translate-y-1 hover:shadow-lg"
+                    >
+                        <p className="text-sm font-medium text-indigo-600">
+                            Payment Management
                         </p>
 
-                        <p className="mt-3 text-5xl font-bold text-slate-900">
-                            {pendingPayments.length}
-                        </p>
+                        <h3 className="mt-3 text-2xl font-bold text-slate-900">
+                            Make Payment
+                        </h3>
 
                         <p className="mt-3 text-sm leading-6 text-slate-600">
-                            Pending payment
-                            {pendingPayments.length !== 1 ? "s" : ""} require
-                            your approval.
+                            Record a payment received from any tenant.
                         </p>
-                    </div>
+
+                        <p className="mt-4 text-sm font-semibold text-indigo-600">
+                            {showPaymentForm
+                                ? "Click to collapse"
+                                : "Click to open"}
+                        </p>
+                    </button>
                 </section>
 
                 {message && (
@@ -233,6 +353,154 @@ function AdminDashboard() {
                     </div>
                 )}
 
+                {/* Expanded Admin Payment Form */}
+                {showPaymentForm && (
+                    <section className="mb-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+                        <div>
+                            <h2 className="text-xl font-bold text-slate-900">
+                                Make Payment for Tenant
+                            </h2>
+
+                            <p className="mt-1 text-sm text-slate-600">
+                                Record a payment received from any tenant.
+                                Admin payments are approved immediately.
+                            </p>
+                        </div>
+
+                        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                            {/* Tenant */}
+                            <div>
+                                <label
+                                    htmlFor="admin-payment-tenant"
+                                    className="mb-2 block text-sm font-semibold text-slate-700"
+                                >
+                                    Tenant
+                                </label>
+
+                                <select
+                                    id="admin-payment-tenant"
+                                    value={selectedTenantId}
+                                    onChange={(e) =>
+                                        setSelectedTenantId(e.target.value)
+                                    }
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                                >
+                                    <option value="">
+                                        Select a tenant
+                                    </option>
+
+                                    {tenants
+                                        .filter((tenant) => tenant.is_active)
+                                        .map((tenant) => (
+                                            <option
+                                                key={tenant.id}
+                                                value={tenant.id}
+                                            >
+                                                Tenant #{tenant.id} - Room{" "}
+                                                {tenant.room_number}
+                                            </option>
+                                        ))}
+                                </select>
+                            </div>
+
+                            {/* Amount */}
+                            <div>
+                                <label
+                                    htmlFor="admin-payment-amount"
+                                    className="mb-2 block text-sm font-semibold text-slate-700"
+                                >
+                                    Amount
+                                </label>
+
+                                <input
+                                    id="admin-payment-amount"
+                                    type="number"
+                                    min="1"
+                                    placeholder="Enter amount"
+                                    value={paymentAmount}
+                                    onChange={(e) =>
+                                        setPaymentAmount(e.target.value)
+                                    }
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                                />
+                            </div>
+
+                            {/* Payment Method */}
+                            <div>
+                                <label
+                                    htmlFor="admin-payment-method"
+                                    className="mb-2 block text-sm font-semibold text-slate-700"
+                                >
+                                    Payment Method
+                                </label>
+
+                                <select
+                                    id="admin-payment-method"
+                                    value={paymentMethod}
+                                    onChange={(e) => {
+                                        setPaymentMethod(e.target.value);
+
+                                        if (e.target.value === "cash") {
+                                            setTransactionId("");
+                                        }
+                                    }}
+                                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                                >
+                                    <option value="upi">UPI</option>
+                                    <option value="bank">
+                                        Bank Transfer
+                                    </option>
+                                    <option value="cash">Cash</option>
+                                </select>
+                            </div>
+
+                            {/* Transaction ID */}
+                            {paymentMethod !== "cash" && (
+                                <div>
+                                    <label
+                                        htmlFor="admin-payment-transaction"
+                                        className="mb-2 block text-sm font-semibold text-slate-700"
+                                    >
+                                        Transaction ID
+                                    </label>
+
+                                    <input
+                                        id="admin-payment-transaction"
+                                        type="text"
+                                        placeholder="Enter transaction ID"
+                                        value={transactionId}
+                                        onChange={(e) =>
+                                            setTransactionId(e.target.value)
+                                        }
+                                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="mt-5 flex gap-3">
+                            <button
+                                onClick={handleAdminPayment}
+                                disabled={submittingPayment}
+                                className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {submittingPayment
+                                    ? "Recording Payment..."
+                                    : "Make Payment"}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setShowPaymentForm(false)}
+                                className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </section>
+                )}
+
+                {/* Pending Payments */}
                 <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -304,7 +572,8 @@ function AdminDashboard() {
                                                     </span>
 
                                                     <span className="font-medium text-slate-800">
-                                                        Tenant #{payment.tenant}
+                                                        Tenant #
+                                                        {payment.tenant}
                                                     </span>
                                                 </div>
 
@@ -411,72 +680,77 @@ function AdminDashboard() {
                                         </thead>
 
                                         <tbody className="divide-y divide-slate-100">
-                                            {pendingPayments.map((payment) => (
-                                                <tr
-                                                    key={payment.id}
-                                                    className="hover:bg-slate-50"
-                                                >
-                                                    <td className="px-4 py-4 text-sm font-semibold text-slate-900">
-                                                        #{payment.id}
-                                                    </td>
+                                            {pendingPayments.map(
+                                                (payment) => (
+                                                    <tr
+                                                        key={payment.id}
+                                                        className="hover:bg-slate-50"
+                                                    >
+                                                        <td className="px-4 py-4 text-sm font-semibold text-slate-900">
+                                                            #{payment.id}
+                                                        </td>
 
-                                                    <td className="px-4 py-4 text-sm text-slate-600">
-                                                        Tenant #{payment.tenant}
-                                                    </td>
+                                                        <td className="px-4 py-4 text-sm text-slate-600">
+                                                            Tenant #
+                                                            {payment.tenant}
+                                                        </td>
 
-                                                    <td className="px-4 py-4 text-sm font-bold text-slate-900">
-                                                        {formatCurrency(
-                                                            payment.amount
-                                                        )}
-                                                    </td>
+                                                        <td className="px-4 py-4 text-sm font-bold text-slate-900">
+                                                            {formatCurrency(
+                                                                payment.amount
+                                                            )}
+                                                        </td>
 
-                                                    <td className="px-4 py-4 text-sm capitalize text-slate-600">
-                                                        {
-                                                            payment.payment_method
-                                                        }
-                                                    </td>
+                                                        <td className="px-4 py-4 text-sm capitalize text-slate-600">
+                                                            {
+                                                                payment.payment_method
+                                                            }
+                                                        </td>
 
-                                                    <td className="px-4 py-4 text-sm text-slate-600">
-                                                        {payment.payment_date}
-                                                    </td>
+                                                        <td className="px-4 py-4 text-sm text-slate-600">
+                                                            {
+                                                                payment.payment_date
+                                                            }
+                                                        </td>
 
-                                                    <td className="px-4 py-4 text-right">
-                                                        <div className="flex justify-end gap-2">
-                                                            <button
-                                                                onClick={() =>
-                                                                    handlePaymentAction(
-                                                                        payment.id,
-                                                                        "approve"
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    processingId ===
-                                                                    payment.id
-                                                                }
-                                                                className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                                            >
-                                                                Approve
-                                                            </button>
+                                                        <td className="px-4 py-4 text-right">
+                                                            <div className="flex justify-end gap-2">
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handlePaymentAction(
+                                                                            payment.id,
+                                                                            "approve"
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        processingId ===
+                                                                        payment.id
+                                                                    }
+                                                                    className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                >
+                                                                    Approve
+                                                                </button>
 
-                                                            <button
-                                                                onClick={() =>
-                                                                    handlePaymentAction(
-                                                                        payment.id,
-                                                                        "reject"
-                                                                    )
-                                                                }
-                                                                disabled={
-                                                                    processingId ===
-                                                                    payment.id
-                                                                }
-                                                                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                                            >
-                                                                Reject
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                                                <button
+                                                                    onClick={() =>
+                                                                        handlePaymentAction(
+                                                                            payment.id,
+                                                                            "reject"
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        processingId ===
+                                                                        payment.id
+                                                                    }
+                                                                    className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                                                >
+                                                                    Reject
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                )
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>
