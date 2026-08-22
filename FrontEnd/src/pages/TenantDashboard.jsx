@@ -241,7 +241,7 @@ function TenantDashboard() {
                             <div className="flex justify-center">
                                 <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
                                     <img
-                                        src={`${BASE_URL}${paymentSettings.qr_code}`}
+                                        src={paymentSettings.qr_code_url}
                                         alt="PG Payment QR Code"
                                         className="h-48 w-48 object-contain sm:h-56 sm:w-56"
                                     />
