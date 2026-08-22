@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+import { apiFetch } from "../api";
 
 function TenantDashboard() {
     const [tenants, setTenants] = useState([]);
@@ -14,8 +13,6 @@ function TenantDashboard() {
     const [message, setMessage] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
-    const token = localStorage.getItem("access");
-
     const formatCurrency = (amount) =>
         new Intl.NumberFormat("en-IN", {
             style: "currency",
@@ -25,11 +22,7 @@ function TenantDashboard() {
 
     const fetchMyTenants = async () => {
         try {
-            const response = await fetch(`${BASE_URL}/api/tenants/`, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
+            const response = await apiFetch("/api/tenants/");
 
             const data = await response.json();
 
@@ -47,13 +40,8 @@ function TenantDashboard() {
 
     const fetchPaymentSettings = async () => {
         try {
-            const response = await fetch(
-                `${BASE_URL}/api/tenants/payment-settings/`,
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
+            const response = await apiFetch(
+                "/api/tenants/payment-settings/"
             );
 
             const data = await response.json();
@@ -100,13 +88,12 @@ function TenantDashboard() {
         setSubmitting(true);
 
         try {
-            const response = await fetch(
-                `${BASE_URL}/api/tenants/${tenantId}/payment/`,
+            const response = await apiFetch(
+                `/api/tenants/${tenantId}/payment/`,
                 {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
                     },
                     body: JSON.stringify({
                         amount: paymentAmount,
@@ -143,7 +130,9 @@ function TenantDashboard() {
     if (loading) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-slate-100">
-                <p className="text-slate-600">Loading your dashboard...</p>
+                <p className="text-slate-600">
+                    Loading your dashboard...
+                </p>
             </div>
         );
     }
@@ -156,6 +145,7 @@ function TenantDashboard() {
                         <p className="text-sm font-medium text-indigo-600">
                             PG Management System
                         </p>
+
                         <h1 className="text-2xl font-bold text-slate-900">
                             Tenant Dashboard
                         </h1>
@@ -175,6 +165,7 @@ function TenantDashboard() {
                     <h2 className="text-2xl font-bold text-slate-900">
                         Welcome
                     </h2>
+
                     <p className="mt-1 text-slate-600">
                         View your rent, security deposit, and payment details.
                     </p>
@@ -216,6 +207,7 @@ function TenantDashboard() {
                             <p className="text-sm font-medium text-indigo-100">
                                 Payment Information
                             </p>
+
                             <h2 className="mt-1 text-xl font-bold">
                                 Pay your PG rent securely
                             </h2>
@@ -232,6 +224,7 @@ function TenantDashboard() {
                                     <p className="text-xs font-semibold uppercase text-slate-500">
                                         UPI ID
                                     </p>
+
                                     <p className="mt-1 break-all text-lg font-bold text-slate-900">
                                         {paymentSettings.upi_id}
                                     </p>
@@ -257,6 +250,7 @@ function TenantDashboard() {
                             No {showActive ? "active" : "previous"} tenant
                             records found
                         </p>
+
                         <p className="mt-1 text-sm text-slate-500">
                             Your PG details will appear here when available.
                         </p>
@@ -273,6 +267,7 @@ function TenantDashboard() {
                                         <p className="text-sm font-medium text-slate-300">
                                             Tenant Room No: {tenant.room_number}
                                         </p>
+
                                         <h2 className="mt-1 text-xl font-bold">
                                             Your PG Stay Details
                                         </h2>
@@ -297,6 +292,7 @@ function TenantDashboard() {
                                             <p className="text-xs font-semibold uppercase text-indigo-600">
                                                 Monthly Rent
                                             </p>
+
                                             <p className="mt-2 text-xl font-bold text-slate-900">
                                                 {formatCurrency(
                                                     tenant.monthly_rent
@@ -308,6 +304,7 @@ function TenantDashboard() {
                                             <p className="text-xs font-semibold uppercase text-emerald-600">
                                                 Security Balance
                                             </p>
+
                                             <p className="mt-2 text-xl font-bold text-slate-900">
                                                 {formatCurrency(
                                                     tenant.security_balance
@@ -319,6 +316,7 @@ function TenantDashboard() {
                                             <p className="text-xs font-semibold uppercase text-amber-600">
                                                 Initial Deposit
                                             </p>
+
                                             <p className="mt-2 text-xl font-bold text-slate-900">
                                                 {formatCurrency(
                                                     tenant.initial_security_deposit
@@ -330,6 +328,7 @@ function TenantDashboard() {
                                             <p className="text-xs font-semibold uppercase text-slate-500">
                                                 People
                                             </p>
+
                                             <p className="mt-2 text-xl font-bold text-slate-900">
                                                 {tenant.number_of_people}
                                             </p>
@@ -341,6 +340,7 @@ function TenantDashboard() {
                                             <p className="text-sm text-slate-500">
                                                 Joining Date
                                             </p>
+
                                             <p className="mt-1 font-semibold text-slate-800">
                                                 {tenant.joining_date}
                                             </p>
@@ -350,6 +350,7 @@ function TenantDashboard() {
                                             <p className="text-sm text-slate-500">
                                                 Leaving Date
                                             </p>
+
                                             <p className="mt-1 font-semibold text-slate-800">
                                                 {tenant.leaving_date ||
                                                     "Still living"}
@@ -365,6 +366,7 @@ function TenantDashboard() {
                                                         <p className="text-sm font-medium text-indigo-600">
                                                             Payment Request
                                                         </p>
+
                                                         <h3 className="mt-1 text-lg font-bold text-slate-900">
                                                             Submit a Payment
                                                         </h3>
@@ -431,9 +433,11 @@ function TenantDashboard() {
                                                                 <option value="upi">
                                                                     UPI
                                                                 </option>
+
                                                                 <option value="bank">
                                                                     Bank Transfer
                                                                 </option>
+
                                                                 <option value="cash">
                                                                     Cash
                                                                 </option>
