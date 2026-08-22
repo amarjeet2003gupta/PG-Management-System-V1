@@ -112,9 +112,12 @@ class PaymentSettings(models.Model):
         max_length=100
     )
 
-    qr_code = models.ImageField(
-        upload_to="payment_qr/"
+    qr_code_url = models.URLField(
+        max_length=500
     )
+    # qr_code = models.ImageField(
+    #     upload_to="payment_qr/"
+    # )
 
     def __str__(self):
         return self.upi_id

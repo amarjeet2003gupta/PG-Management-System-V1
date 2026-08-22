@@ -60,8 +60,9 @@ class PaymentSerializer(serializers.ModelSerializer):
 class PaymentSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentSettings
-        fields = [
-            "id",
-            "upi_id",
-            "qr_code",
-        ]
+        fields="__all__"
+        # fields = [
+        #     "id",
+        #     "upi_id",
+        #     "qr_code",
+        # ]
