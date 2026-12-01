@@ -579,6 +579,28 @@ function AdminDashboard() {
 
                                                 <div className="flex justify-between gap-4">
                                                     <span className="text-slate-500">
+                                                        User Name
+                                                    </span>
+
+                                                    <span className="font-medium text-slate-800">
+                                                        Tenant #
+                                                        {payment.tenant_username}
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex justify-between gap-4">
+                                                    <span className="text-slate-500">
+                                                        Room Number
+                                                    </span>
+
+                                                    <span className="font-medium text-slate-800">
+                                                        Tenant #
+                                                        {payment.room_number}
+                                                    </span>
+                                                </div>
+
+                                                <div className="flex justify-between gap-4">
+                                                    <span className="text-slate-500">
                                                         Method
                                                     </span>
 
@@ -693,6 +715,15 @@ function AdminDashboard() {
                                                         <td className="px-4 py-4 text-sm text-slate-600">
                                                             Tenant #
                                                             {payment.tenant}
+                                                        </td>
+                                                        
+                                                        <td className="px-4 py-4 text-sm text-slate-600">
+                                                            <div className="font-medium text-slate-900">
+                                                                {payment.tenant_username}
+                                                            </div>
+                                                            <div className="text-xs text-slate-500">
+                                                                Room {payment.room_number}
+                                                            </div>
                                                         </td>
 
                                                         <td className="px-4 py-4 text-sm font-bold text-slate-900">

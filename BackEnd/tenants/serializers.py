@@ -38,11 +38,24 @@ class TenantSerializer(serializers.ModelSerializer):
 
 
 class PaymentSerializer(serializers.ModelSerializer):
+
+    tenant_username = serializers.CharField(
+        source="tenant.user.username",
+        read_only=True
+    )
+
+    room_number = serializers.CharField(
+        source="tenant.room.room_number",
+        read_only=True
+    )
+
     class Meta:
         model = Payment
         fields = [
             "id",
             "tenant",
+            "tenant_username",
+            "room_number",
             "amount",
             "payment_date",
             "payment_method",
