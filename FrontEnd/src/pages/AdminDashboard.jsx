@@ -571,31 +571,16 @@ function AdminDashboard() {
                                                         Tenant
                                                     </span>
 
-                                                    <span className="font-medium text-slate-800">
-                                                        Tenant #
-                                                        {payment.tenant}
-                                                    </span>
-                                                </div>
-
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-slate-500">
-                                                        User Name
+                                                    <span className="block">
+                                                        Tenant #{payment.tenant}
                                                     </span>
 
-                                                    <span className="font-medium text-slate-800">
-                                                        Tenant #
+                                                    <span className="block">
                                                         {payment.tenant_username}
                                                     </span>
-                                                </div>
 
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-slate-500">
-                                                        Room Number
-                                                    </span>
-
-                                                    <span className="font-medium text-slate-800">
-                                                        Tenant #
-                                                        {payment.room_number}
+                                                    <span className="block">
+                                                        Room {payment.room_number}
                                                     </span>
                                                 </div>
 
@@ -713,17 +698,17 @@ function AdminDashboard() {
                                                         </td>
 
                                                         <td className="px-4 py-4 text-sm text-slate-600">
-                                                            Tenant #
-                                                            {payment.tenant}
-                                                        </td>
-                                                        
-                                                        <td className="px-4 py-4 text-sm text-slate-600">
-                                                            <div className="font-medium text-slate-900">
+                                                            <span className="block">
+                                                                Tenant #{payment.tenant}
+                                                            </span>
+
+                                                            <span className="block">
                                                                 {payment.tenant_username}
-                                                            </div>
-                                                            <div className="text-xs text-slate-500">
+                                                            </span>
+
+                                                            <span className="block">
                                                                 Room {payment.room_number}
-                                                            </div>
+                                                            </span>
                                                         </td>
 
                                                         <td className="px-4 py-4 text-sm font-bold text-slate-900">
